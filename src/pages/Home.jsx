@@ -1,68 +1,111 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Hero from '../components/Hero'
-import Reveal from '../components/Reveal'
-import SectionHead from '../components/SectionHead'
-import CharacterCard from '../components/CharacterCard'
-import Marquee from '../components/Marquee'
-import Faq from '../components/Faq'
-import { characters } from '../data/characters'
-import { episodes } from '../data/episodes'
-import { reasons, NETFLIX_URL } from '../data/site'
+import Moon from '../components/Moon'
 import { asset } from '../hooks/useAsset'
-import useTitle from '../hooks/useTitle'
+import { characters } from '../data/characters'
+import { parallels } from '../data/parallels'
+import { NETFLIX_URL } from '../data/site'
+import { levels, arc, facts } from '../data/story'
+
+const City = () => ['far', 'mid', 'near'].map((l) => <img key={l} className={`sky ${l}`} src={asset(`images/skyline-${l}.svg`)} alt="" />)
+const go = (id) => document.getElementById(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+const Watch = () => <a className="act" href={NETFLIX_URL} target="_blank" rel="noreferrer">Assistir na Netflix</a>
+
+function Hero() {
+  const ref = useRef(null)
+  useEffect(() => {
+    const on = () => scrollY < innerHeight * 1.3 && ref.current.style.setProperty('--s', `${scrollY}px`)
+    addEventListener('scroll', on, { passive: true })
+    return () => removeEventListener('scroll', on)
+  }, [])
+  return (
+    <section className="hero" ref={ref}>
+      <Moon className="hm" />
+      <div className="cloud" /><City /><div className="rain" />
+      <div className="title">
+        <h1><span>Cyberpunk</span><b data-t="Edgerunners">Edgerunners</b></h1>
+        <p>Em Night City, todo mundo olha para cima. Poucos chegam lá.</p>
+        <button className="act out" onClick={() => go('ruas')}>Descer até a cidade</button>
+        <Watch />
+      </div>
+    </section>
+  )
+}
+
+function Chrome() {
+  const [v, setV] = useState(20)
+  const [name, text] = v < 40 ? ['Sob controle', 'Um implante devolve um braço, amplia a visão, garante um emprego.']
+    : v < 75 ? ['No limite', 'Mais cromo, mais desempenho, mais remédios para o corpo não rejeitar a máquina.']
+    : ['Ciberpsicose', 'A mente deixa de reconhecer onde termina a pessoa. Night City responde com força letal.']
+  return (
+    <section className={`chrome ${v >= 75 ? 'psy' : ''}`} style={{ '--g': v / 100 }}>
+      <h2>Quanto de você ainda é você?</h2>
+      <label htmlFor="load">Arraste para instalar cyberware</label>
+      <input id="load" type="range" min="0" max="100" value={v} onChange={(e) => setV(+e.target.value)} />
+      <output htmlFor="load"><strong>{name}</strong><span>{text}</span></output>
+    </section>
+  )
+}
+
+function Crew() {
+  const [open, setOpen] = useState(0)
+  return (
+    <section className="crew">
+      <h2>A equipe</h2>
+      <ul>{characters.map((c, i) => (
+        <li key={c.slug} style={{ '--k': c.color }} className={open === i ? 'open' : ''}>
+          <button aria-expanded={open === i} onClick={() => setOpen(i)}><span>{c.name}</span><small>{c.role}</small></button>
+          {open === i && <div><p>{c.desc}</p><Link to={`/personagens/${c.slug}`}>Abrir ficha de {c.name}</Link></div>}
+        </li>
+      ))}</ul>
+    </section>
+  )
+}
 
 export default function Home() {
-  useTitle()
+  useEffect(() => { document.title = 'Cyberpunk: Edgerunners — Entre em Night City' }, [])
   return (
-    <>
-      <Hero kicker="Cyberpunk:" title="Edgerunners" tag="Em Night City, ou você vira <em>lenda</em>, ou vira poeira."
-        sub="Uma história sobre ambição, família e o preço de ir além do limite. Primeira temporada completa na Netflix."
-        meta={['Temporada 1 · 10 episódios', 'Studio Trigger × CD Projekt Red', 'Sistema online ▮']}>
-        <a className="btn" href={NETFLIX_URL} target="_blank" rel="noreferrer">Assistir na Netflix <span aria-hidden="true">↗</span></a>
-        <Link className="btn ghost" to="/night-city">Entrar em Night City</Link>
-      </Hero>
-      <Marquee items={characters.map((c) => c.name)} />
-
-      <section>
-        <SectionHead n="01" label="Por que assistir" title={<>Uma cidade que <em>devora</em> sonhos</>}
-          lead="Cyberpunk: Edgerunners é um anime original da Netflix ambientado em Night City, uma metrópole de neon, publicidade e desigualdade. Um garoto comum tenta sobreviver como edgerunner, um mercenário fora da lei." />
-        <div className="reasons">
-          {reasons.map(([t, d], i) => <Reveal key={t} delay={i * 0.08} className="reason"><span className="mono">0{i + 1}</span><h3>{t}</h3><p>{d}</p></Reveal>)}
-        </div>
+    <div className="edge">
+      <Hero />
+      <section className="city" id="ruas">
+        <h2>Night City não é cenário. É quem manda.</h2>
+        {levels.map(([where, who, t]) => (
+          <article key={where}><p className="lvl">{where}</p><h3>{who}</h3><p>{t}</p></article>
+        ))}
+        <Link to="/night-city">Explorar os temas da cidade</Link>
       </section>
-
-      <section className="alt">
-        <SectionHead n="02" label="A equipe" title={<>Quem corre <em>com você</em></>} lead="Quatro rostos para começar. Cada perfil tem sua própria página." />
-        <div className="cards">{characters.slice(0, 4).map((c, i) => <CharacterCard key={c.slug} c={c} i={i} />)}</div>
-        <Reveal className="center"><Link className="btn ghost" to="/personagens">Ver os 8 personagens</Link></Reveal>
+      <section className="david">
+        <h2>David Martinez</h2>
+        <ol>{arc.map(([h, t]) => <li key={h}><h3>{h}</h3><p>{t}</p></li>)}</ol>
       </section>
-
-      <section>
-        <SectionHead n="03" label="Maratona" title={<>10 episódios. <em>Uma noite.</em></>} />
-        <Reveal className="ep-strip">
-          {episodes.map((e) => <Link key={e.n} to="/episodios"><b>{String(e.n).padStart(2, '0')}</b><span>{e.title}</span></Link>)}
-        </Reveal>
+      <Crew />
+      <Chrome />
+      <section className="luna">
+        <Moon className="lm" />
+        <h2>Longe o bastante para ser livre</h2>
+        <p>Para Lucy, a Lua é o lugar onde Night City não alcança.</p>
+        <p>Para David, o sonho dela vira um motivo. Entre os dois, a Lua deixa de ser um ponto no céu e vira uma promessa.</p>
       </section>
-
-      <section className="split">
-        <Reveal className="split-img"><img src={asset('images/scene-neon.svg')} alt="Ilustração de Night City ao anoitecer, com a Lua sobre os arranha-céus" loading="lazy" /></Reveal>
+      <section className="world">
+        <h2>Night City já começou</h2>
+        {parallels.map((p) => (
+          <article key={p.title}>
+            <h3>{p.title}</h3>
+            <p className="f"><b>Na série</b> {p.fiction}</p>
+            <p><b>Aqui</b> {p.real} {facts[p.title]}</p>
+          </article>
+        ))}
+      </section>
+      <section className="end">
+        <Moon className="em" />
+        <City />
         <div>
-          <SectionHead n="04" label="Night City e a nossa realidade" title={<>A ficção já <em>respira</em> aqui</>}
-            lead="Desigualdade, megacorporações, vigilância, dependência tecnológica. Edgerunners exagera, mas não inventa do zero." />
-          <Reveal><Link className="btn" to="/night-city">Explorar os paralelos</Link></Reveal>
+          <h2>Olhe para cima antes de sair</h2>
+          <Watch />
+          <Link className="act out" to="/personagens">Rever a equipe</Link>
+          <small>Projeto de fã, sem vínculo oficial. Arte original.</small>
         </div>
       </section>
-
-      <section className="alt">
-        <SectionHead n="05" label="Dúvidas" title={<>Antes de <em>entrar</em></>} />
-        <Faq limit={4} />
-        <Reveal className="center"><Link className="btn ghost" to="/assistir">Todas as perguntas</Link></Reveal>
-      </section>
-
-      <section className="cta-band">
-        <Reveal><h2>Todo sonho <em>tem preço</em></h2><p className="lead">Pronto para descobrir o seu?</p>
-          <div className="cta"><a className="btn" href={NETFLIX_URL} target="_blank" rel="noreferrer">Assistir na Netflix ↗</a></div></Reveal>
-      </section>
-    </>
+    </div>
   )
 }
